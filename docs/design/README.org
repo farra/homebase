@@ -24,6 +24,7 @@ Each document captures a decision, its rationale, and implementation tasks.
 |-----+----------+--------|
 | 000 | [[file:000-template.org][Template]] | N/A    |
 | 001 | [[file:001-perforce-gamedev.org][Perforce CLI in the gamedev distrobox]] | Active |
+| 002 | [[file:002-pipewire-min-quantum.org][PipeWire minimum quantum: stop Spotify underruns]] | Review |
 
 * Elisp Setup
 :PROPERTIES:

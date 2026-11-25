@@ -1,0 +1,106 @@
+#+TITLE: 002 - PipeWire minimum quantum: stop Spotify underruns
+#+AUTHOR: Claude Code (forge session, for Aaron)
+#+STATUS: Review
+#+CREATED: [2026-11-24]
+#+LAST_MODIFIED: [2026-11-24]
+#+SETUPFILE: ../../org-setup.org
+
+* Summary
+
+Spotify audio hitches on the Bazzite desktop because the USB speaker output runs on a
+512-frame buffer (10.7 ms). The 512 comes from Zen, whose stream asks for 900/48000;
+PipeWire takes the smallest request and rounds it down to a power of two. Setting
+=default.clock.min-quantum = 1024= keeps the graph at 21 ms whatever a client asks. The
+change goes in a PipeWire drop-in managed by homebase. It is host audio config, so it's
+proposal class.
+
+* Motivation
+
+Measured on 2026-11-24 (forge session diagnosing Emacs and system lag):
+
+- The machine wasn't starved. A 5 ms sleep probe ran for 2 minutes with no wakeup more than
+  15 ms late. CPU and memory pressure were 0, and the disks were close to idle. The
+  60-78% IO pressure (PSI) reading is a kernel accounting artifact: =procs_blocked= is
+  pinned at 8 and no thread is in D state.
+- =pw-top=: Spotify's stream (=F32LE 44100=, resampled to 48000) logged 12 new underruns
+  (ERR) in 5 minutes, about one every 25 s. Its total since the client started 12 days ago
+  is 8,836. Zen's stream on the same sink had 0.
+- Speaker sink =alsa_output.usb-Generic_USB_Audio-00.HiFi__Speaker__sink=: quantum 512.
+- Settings metadata: =clock.quantum 1024=, =clock.min-quantum 32=, =clock.max-quantum 2048=.
+- The only node with =node.latency= set is Zen, at =900/48000=.
+
+So the default is already 1024, but nothing stops a client from dragging the whole graph
+down to 512. Spotify's resampled stream can't keep up at that size, even on an idle machine.
+
+* Design
+
+** Option A: =min-quantum = 1024= drop-in (recommended)
+
+New file in homebase:
+=dot_config/pipewire/pipewire.conf.d/10-min-quantum.conf=
+
+#+begin_src conf
+# Keep the graph at >= 1024 frames (21 ms at 48 kHz). Zen asks for 900/48000,
+# which PipeWire rounds down to 512 for the whole output, and Spotify
+# underruns at that size. See homebase docs/design/002.
+context.properties = {
+    default.clock.min-quantum = 1024
+}
+#+end_src
+
+- Cost: output latency is never below 21 ms. That doesn't matter for music, video or calls.
+  It could be noticeable for rhythm games or live instrument monitoring, neither of which is
+  in use. Raise it per app with =PIPEWIRE_QUANTUM= if that changes.
+- Applies after =systemctl --user restart pipewire= or a re-login. A restart cuts audio for
+  a second.
+- Reversible: delete the file and restart PipeWire.
+
+** Option B: try it at runtime first, no file
+
+#+begin_src sh
+pw-metadata -n settings 0 clock.min-quantum 1024   # takes effect immediately
+pw-metadata -n settings 0 clock.min-quantum 32     # undo
+#+end_src
+
+Not persistent: it resets when PipeWire restarts. This is the cheap way to confirm the
+diagnosis before adopting A. Run it, listen to Spotify for a while, and check that
+=pw-top= ERR stops climbing.
+
+** Option C: do nothing and close the Zen tab that holds an audio stream
+
+This works until the next tab plays something. It treats the symptom.
+
+** Not proposed
+
+=clock.allowed-rates = [ 44100 48000 ]=, so Spotify would play without resampling. Rate
+switching glitches whenever a 48 kHz stream joins, and the sink isn't the bottleneck.
+
+* Decision
+
+Pending Aaron. Recommendation: run B now, and if the hitching stops, adopt A.
+
+* Tasks
+:PROPERTIES:
+:CATEGORY: tasks
+:END:
+
+** TODO [HB-002-01] Runtime test (Option B), listen, check =pw-top= ERR       :p2:
+:PROPERTIES:
+:EFFORT: S
+:END:
+
+** TODO [HB-002-02] Add the drop-in (Option A), =chezmoi apply=, restart pipewire :p2:
+:PROPERTIES:
+:EFFORT: S
+:END:
+
+* Questions
+:PROPERTIES:
+:CATEGORY: questions
+:END:
+
+1. Is there any low-latency audio use (games, an instrument, the ButtKicker) where 21 ms
+   matters?
+2. The disabled =~/.config/pipewire/pipewire.conf.d/combined-speakers-buttkicker.conf.disabled=
+   isn't in homebase. Should it come under homebase management alongside this drop-in, or
+   stay a local experiment?

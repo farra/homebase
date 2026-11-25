@@ -270,6 +270,19 @@ DECISIONS.md has an unresolved question about Dropbox on Bazzite for the forge v
 Handbacks: items an agent is waiting on a person for (review, decision, or an act only they can
 do). See CLAUDE.md, "Handbacks". Forge's handback view (=C-c a f h=) reads this section.
 
+** REVIEW PipeWire: set a 1024 minimum quantum so Spotify stops underrunning?
+:PROPERTIES:
+:OWNER:    aaron
+:RAISED_BY: forge / emacs and system lag session (2026-11-24)
+:CREATED:  [2026-11-24 Tue]
+:END:
+Spotify hitches because Zen's 900/48000 latency request pulls the speaker output down to a
+512-frame (10.7 ms) buffer, and Spotify's resampled stream underruns about every 25 s. The
+machine itself isn't starved.
+*Recommendation:* test it at runtime with =pw-metadata -n settings 0 clock.min-quantum 1024=
+(undo: =... 32=). If the hitching stops, adopt the =pipewire.conf.d= drop-in.
+Proposal: [[file:docs/design/002-pipewire-min-quantum.org][002 - PipeWire minimum quantum]]
+
 * Version Milestones
 
 Quick links to version-specific work:
