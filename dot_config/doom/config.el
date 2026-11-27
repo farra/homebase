@@ -660,6 +660,54 @@ Skips wrapping if already inside a nix shell (e.g., via direnv)."
   (agent-shell-perspectives-setup)
   (map! "C-c ." #'agent-shell-perspectives-command-map))
 
+;; Start new agent-shell sessions in the current workspace's root, not the
+;; current buffer's directory.  agent-shell picks the CWD from the current
+;; buffer (projectile root, else `default-directory') and never looks at the
+;; workspace, so launching from a file outside any repo (a Dropbox meeting
+;; transcript, 2026-11-24/25) started the session in that file's folder even
+;; though the workspace was forge.  Order:
+;;   1. the worktree agent-shell-perspectives recorded for this workspace;
+;;   2. nil (agent-shell's own lookup) when the current buffer is in a project;
+;;   3. the project most of the workspace's buffers belong to;
+;;   4. a known projectile project named like the workspace.
+;; Returning nil anywhere falls back to agent-shell's default behaviour.
+(defun +agent-shell--workspace-cwd ()
+  "Return the current workspace's root for a new agent-shell, or nil."
+  ;; Not in a real workspace (the nil perspective, "none"): Doom's workspace
+  ;; functions signal there, so leave the choice to agent-shell.
+  (when (and (bound-and-true-p persp-mode) (fboundp '+workspace-current-name)
+             (ignore-errors (+workspace-current)))
+    (let ((name (+workspace-current-name)))
+      (or (and (boundp 'agent-shell-perspectives--paths)
+               (let ((dir (gethash name agent-shell-perspectives--paths)))
+                 (and dir (file-directory-p dir) dir)))
+          (unless (and (fboundp 'projectile-project-root)
+                       (projectile-project-root))
+            (or (+agent-shell--workspace-majority-root)
+                (and (boundp 'projectile-known-projects)
+                     (seq-find (lambda (root)
+                                 (and (equal (projectile-project-name root) name)
+                                      (file-directory-p root)))
+                               projectile-known-projects))))))))
+
+(defun +agent-shell--workspace-majority-root ()
+  "Return the projectile root shared by most file buffers in this workspace."
+  (when (fboundp 'projectile-project-root)
+    (let ((counts (make-hash-table :test 'equal)))
+      (dolist (buf (+workspace-buffer-list))
+        (when-let* (((buffer-live-p buf))
+                    ((or (buffer-file-name buf)
+                         (eq (buffer-local-value 'major-mode buf) 'dired-mode)))
+                    (root (projectile-project-root
+                           (buffer-local-value 'default-directory buf))))
+          (puthash root (1+ (gethash root counts 0)) counts)))
+      (let (best (n 0))
+        (maphash (lambda (root c) (when (> c n) (setq best root n c))) counts)
+        best))))
+
+(after! agent-shell
+  (setq agent-shell-cwd-function #'+agent-shell--workspace-cwd))
+
 ;; ============================================================
 ;; agent-shell add-ons (trial 2026-10-16)
 ;; ============================================================
