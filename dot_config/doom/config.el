@@ -393,11 +393,6 @@ don't break indentation (tested: ~1 changed line per header vs 7-36)."
                      plain (file+headline "~/forge/inbox/bookmarks.org" "Bookmarks")
                      "%(org-cliplink-capture-with-topic)"
                      :empty-lines 1)
-                    ("w" "Weekly Plan" entry
-                     (file+headline "~/forge/journal/weekly.org" "Weeks")
-                     (file "~/forge/src/templates/weekly-template.org")
-                     :empty-lines-before 1
-                     :jump-to-captured t)
                     ("a" "AI Daily Assistant" plain
                      (function cautomaton-copy-to-clipboard-target)
                      (file "~/forge/src/templates/ai-daily-prompt.org")
@@ -420,39 +415,6 @@ don't break indentation (tested: ~1 changed line per header vs 7-36)."
          (time (format-time-string "[%Y-%m-%d %a %H:%M]"))
          (tag (if (string-empty-p topic) "" (format " :%s:" topic))))
     (format "- %s [[%s][%s]]%s\n" time url title tag)))
-
-
-(defun cautomaton/weekly-review ()
-  "Process for weekly review - opens relevant files and creates agenda view."
-  (interactive)
-  ;; Open current weekly plan
-  (find-file "~/forge/journal/weekly.org")
-  ;; Find this week's entry using proper ISO format
-  (let ((week-id (format-time-string "%Y-W%V")))
-    (goto-char (point-min))
-    (re-search-forward week-id nil t))
-  ;; Generate agenda view for the week
-  (org-agenda nil "w")
-  ;; Open inbox for processing
-  (find-file-other-window "~/forge/inbox")
-  (message "Ready for weekly review: Week %s plan, Inbox, and Agenda loaded"
-           (format-time-string "%Y-W%V")))
-
-(defun cautomaton/goto-week (year week)
-  "Navigate to a specific ISO week in the weekly.org file."
-  (interactive
-   (let* ((current-year (string-to-number (format-time-string "%Y")))
-          (year (read-number "Year: " current-year))
-          (max-week (if (= year current-year)
-                        (string-to-number (format-time-string "%V"))
-                      52))
-          (week (read-number "Week: " max-week)))
-     (list year week)))
-  (find-file "~/forge/journal/weekly.org")
-  (goto-char (point-min))
-  (if (re-search-forward (format "\\* %d-W%02d" year week) nil t)
-      (org-show-entry)
-    (message "Week %d-W%02d not found." year week)))
 
 
 ;; ============================================================
