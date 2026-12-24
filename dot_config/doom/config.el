@@ -487,9 +487,7 @@ don't break indentation (tested: ~1 changed line per header vs 7-36)."
   ;; Dropbox (forge agents-32 step 9, src/agent_transcripts/sources.toml).
 
   ;; Provider-specific bindings (after agent-shell loads)
-  ;; C-c / g drives Antigravity through Google's agy_acp_server, not the
-  ;; `agy' CLI itself (which has no ACP mode). `homebase agent install acp'
-  ;; puts agy_acp_server.par on PATH in ~/.local/bin.
+  ;; C-c / g runs `agy acp', the ACP server built into the Antigravity CLI.
   (map! "C-c / c" #'agent-shell-anthropic-start-claude-code
         "C-c / x" #'agent-shell-openai-start-codex
         "C-c / g" #'agent-shell-antigravity-start-agent))

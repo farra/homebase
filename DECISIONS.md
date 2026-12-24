@@ -320,6 +320,12 @@ it on 2026-08-22. `homebase agent install|update acp` now installs it to
 The installer checks both executables before skipping a download, so an incomplete
 installation is repaired even when the release version is unchanged.
 
+*Superseded 2026-12-23:* ACP is now built into the CLI (`agy acp`), and agent-shell runs that by
+default. The registry entry switched from the separate server's zip to the CLI's own tarball,
+which broke `homebase agent update acp`. The separate-server installer is gone; `homebase agent
+install|update antigravity` covers it. `~/.local/bin/agy_acp_server.par`,
+`localharness_external` and `.agy_acp_server.version` are leftovers and can be deleted.
+
 #### agy account switching
 
 `agy` has no account switcher. The OS keyring holds exactly one item (service `gemini`, with
