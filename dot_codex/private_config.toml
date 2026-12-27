@@ -1,6 +1,6 @@
 personality = "pragmatic"
-model = "gpt-6.1-sol"
-model_reasoning_effort = "xhigh"
+model = "gpt-6.3-astra"
+model_reasoning_effort = "high"
 approvals_reviewer = "auto_review"
 
 [notice]
@@ -23,9 +23,19 @@ trust_level = "trusted"
 [projects."/home/jaaron/forge"]
 trust_level = "trusted"
 
+[projects."/home/jaaron/dev/jmt/chaban"]
+trust_level = "trusted"
+
 [tui]
 screen_reader_detection_done = true
+sidebar_width_percent = 46
 
 [tui.model_availability_nux]
 "gpt-5.5" = 2
 "gpt-6.1-sol" = 4
+
+[agents]
+enabled=true
+max_concurrent_threads_per_session=16
+max_depth=2
+default_subagent_reasoning_effort = "medium"
