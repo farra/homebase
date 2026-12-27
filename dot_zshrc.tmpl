@@ -11,6 +11,11 @@ elif [ -f /usr/local/bin/brew ]; then
     eval "$(/usr/local/bin/brew shellenv)"
 fi
 {{ else }}
+# Ghostty's AppImage points this at its own folder, where Homebrew's package list goes stale
+if [[ "$XDG_CACHE_HOME" == */AppImage-Cache ]]; then
+    export XDG_CACHE_HOME="$HOME/.cache"
+fi
+
 # Linux: Homebrew in ~/.linuxbrew or /home/linuxbrew/.linuxbrew
 if [ -d "$HOME/.linuxbrew" ]; then
     eval "$($HOME/.linuxbrew/bin/brew shellenv)"
