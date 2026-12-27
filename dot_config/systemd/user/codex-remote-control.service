@@ -1,0 +1,21 @@
+[Unit]
+Description=Codex remote control (app-server daemon in the home box)
+Documentation=file://%h/forge/journal/projects/devenv.org
+# Workstation only. Its sessions work in ~/dev, so skip it if that drive isn't
+# mounted: ~/dev would be an empty folder on the home disk.
+ConditionPathIsMountPoint=%h/dev
+ConditionPathExists=/home/linuxbrew/.linuxbrew/bin/codex
+
+[Service]
+# `start` hands over to a daemon inside the box and returns. A login shell gives
+# it brew and nix on PATH, but not the GitHub token.
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/distrobox enter home -- zsh -lc 'codex remote-control start'
+ExecStop=/usr/bin/distrobox enter home -- zsh -lc 'codex remote-control stop'
+TimeoutStartSec=5min
+
+# Not enabled by chezmoi. Turn it on once, on the host:
+#   systemctl --user enable --now codex-remote-control.service
+[Install]
+WantedBy=default.target

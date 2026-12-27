@@ -41,5 +41,6 @@ docs
 .config/input-remapper-2
 .config/systemd/user/agent-transcripts-sync.service
 .config/systemd/user/agent-transcripts-sync.timer
+.config/systemd/user/codex-remote-control.service
 .local/share/applications/ghostty.desktop
 {{ end }}
