@@ -1172,6 +1172,37 @@ Advises `ask-user-about-supersession-threat'."
 
   (setq +workspaces-switch-project-function #'+workspace/open-readme-and-treemacs))
 
+;; Treemacs checks the git status of a new or changed file in a hidden buffer,
+;; then looks the file up in whichever workspace is current when the check ends.
+;; With one tree per workspace that is often the wrong one: the lookup signals an
+;; error and " Treemacs Update Single File Process" buffers pile up (697 of them
+;; on 2026-12-26). Finish the check in the workspace that started it, and always
+;; kill its buffer. Drop this if upstream fixes
+;; `treemacs-do-update-single-file-git-state'.
+(defvar treemacs-override-workspace)
+
+(defun +treemacs-git-update-in-own-workspace-a (fn &rest args)
+  "Run FN with ARGS, and its git callback in the workspace that called it."
+  (let ((workspace (treemacs-current-workspace))
+        (process (apply fn args)))
+    (when (processp process)
+      (let ((sentinel (process-sentinel process)))
+        (set-process-sentinel
+         process
+         (lambda (proc status)
+           (unwind-protect
+               (let ((treemacs-override-workspace workspace))
+                 (funcall sentinel proc status))
+             (unless (process-live-p proc)
+               (let ((buffer (process-get proc 'buffer)))
+                 (when (buffer-live-p buffer)
+                   (kill-buffer buffer)))))))))
+    process))
+
+(after! treemacs
+  (advice-add 'treemacs-do-update-single-file-git-state
+              :around #'+treemacs-git-update-in-own-workspace-a))
+
 
 ;; C-c s v: ripgrep the whole forge vault from anywhere (Doom's C-c s map has
 ;; buffer, project and directory search, but nothing project-independent).
